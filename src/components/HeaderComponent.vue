@@ -19,11 +19,11 @@
         gap: 50px;
       "
     >
-      <span style="color: white; font-size: 24px; cursor: pointer">ITENS</span>
-      <span style="color: white; font-size: 24px; cursor: pointer">VENDAS</span>
-      <span style="color: white; font-size: 24px; cursor: pointer">CLIENTES</span>
-      <span style="color: white; font-size: 24px; cursor: pointer">FRONECEDORES</span>
-      <span style="color: white; font-size: 24px; cursor: pointer">CAREGORIAS</span>
+      <span @click="openCrud('itens')">ITENS</span>
+      <span @click="openCrud('vendas')">VENDAS</span>
+      <span @click="openCrud('clientes')">CLIENTES</span>
+      <span @click="openCrud('fornecedores')">FRONECEDORES</span>
+      <span @click="openCrud('categorias')">CAREGORIAS</span>
     </div>
     <div
       style="width: 40%; height: 100%; display: flex; align-items: center; justify-content: center"
@@ -48,5 +48,34 @@ export default {
   props: {
     nome: String,
   },
+  methods: {
+    openCrud(pagina) {
+      this.$router.push({
+        path: '/consulta',
+        query: {
+          nome: this.nome,
+          resource: pagina,
+        },
+      })
+    },
+  },
 }
 </script>
+<style scoped>
+span {
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  transition:
+    color 0.3s,
+    text-shadow 0.3s;
+}
+
+span:hover {
+  text-shadow:
+    0 0 5px #0ff,
+    0 0 10px #0ff,
+    0 0 20px #0ff,
+    0 0 40px #0ff;
+}
+</style>

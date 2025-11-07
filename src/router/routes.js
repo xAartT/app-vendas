@@ -9,6 +9,11 @@ const routes = [
     component: () => import('../pages/DashBoard.vue'),
   },
 
+  {
+    path: '/consulta',
+    component: () => import('../pages/GridPage.vue'),
+  },
+
   // Always leave this as last one,
   // but you can also remove it
   {

@@ -61,7 +61,7 @@ export default {
   methods: {
     async logar() {
       let nome = ''
-      const listaUsuarios = await axios.get(`http://localhost:8000/users`)
+      const listaUsuarios = await axios.get(`http://localhost:3000/users`)
 
       let podeLogar = false
       listaUsuarios.data.forEach((user) => {
