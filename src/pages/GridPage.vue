@@ -23,6 +23,7 @@
             label="Novo item"
             icon="add"
             unelevated
+            @click="newItem"
           />
         </div>
       </div>
@@ -40,57 +41,51 @@
       </div>
     </main>
   </div>
+
+  <q-dialog v-model="dialogNew">
+    <ModalNewItem v-if="this.resource !== 'vendas'" :resource="this.resource" />
+    <ModalNewVenda v-else :resource="this.resource" />
+  </q-dialog>
 </template>
 
 <script>
 import HeaderComponent from 'src/components/HeaderComponent.vue'
+import ModalNewItem from 'src/components/ModalNew.vue'
 import axios from 'axios'
+import ModalNewVenda from 'src/components/ModalNewVenda.vue'
 
 export default {
   name: 'GridPage',
   components: {
     HeaderComponent,
+    ModalNewItem,
+    ModalNewVenda,
   },
   data() {
     return {
+      selectedRow: null,
+      dialogNew: false,
       userNome: null,
       resource: null,
       filter: '',
-      columns: [
-        { name: 'id', label: 'ID', field: 'id', align: 'left', sortable: true },
-        {
-          name: 'descricao',
-          label: 'Descrição',
-          field: 'descricao',
-          align: 'center',
-          sortable: true,
-        },
-        {
-          name: 'dataCadastro',
-          label: 'Data de Cadastro',
-          field: 'dataCadastro',
-          align: 'center',
-          sortable: true,
-        },
-        {
-          name: 'vCompra',
-          label: 'Valor de Compra',
-          field: 'vCompra',
-          align: 'center',
-          sortable: true,
-        },
-        {
-          name: 'vVenda',
-          label: 'Valor de Venda',
-          field: 'vVenda',
-          align: 'center',
-          sortable: true,
-        },
-        { name: 'estoque', label: 'Estoque', field: 'estoque', align: 'center', sortable: true },
-      ],
       rows: [],
     }
   },
+
+  computed: {
+    columns() {
+      if (!this.rows.length) return []
+
+      return Object.keys(this.rows[0]).map((key) => ({
+        name: key,
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        field: key,
+        align: 'left',
+        sortable: true,
+      }))
+    },
+  },
+
   mounted() {
     this.resource = this.$route.query.resource
     this.userNome = this.$route.query.nome
@@ -99,7 +94,11 @@ export default {
 
   methods: {
     async consulta() {
-      this.rows = await (await axios.get(`http://localhost:3000/` + this.resource)).data
+      const res = await axios.get(`http://localhost:3000/` + this.resource)
+      this.rows = res.data
+    },
+    newItem() {
+      this.dialogNew = true
     },
   },
 }
@@ -157,10 +156,9 @@ export default {
   padding-right: 6px;
 }
 
-/* Linha do grid: cada row com 10 colunas iguais */
 .grid-row {
   display: grid;
-  grid-template-columns: repeat(10, 1fr); /* 10 colunas iguais */
+  grid-template-columns: repeat(10, 1fr);
   background-color: #f8fafc;
   color: #37474f;
   width: 100%;
@@ -181,7 +179,6 @@ export default {
   transform: translateY(-1px);
 }
 
-/* Cada célula (slot) */
 .grid-cell {
   padding: 4px 8px;
   text-align: center;
@@ -191,7 +188,6 @@ export default {
   font-size: 0.9rem;
 }
 
-/* Botão */
 .btn-fixed-width {
   min-width: 140px;
 }

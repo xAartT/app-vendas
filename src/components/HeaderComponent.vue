@@ -23,7 +23,7 @@
       <span @click="openCrud('vendas')">VENDAS</span>
       <span @click="openCrud('clientes')">CLIENTES</span>
       <span @click="openCrud('fornecedores')">FRONECEDORES</span>
-      <span @click="openCrud('categorias')">CAREGORIAS</span>
+      <span @click="openCrud('categorias')">CATEGORIAS</span>
     </div>
     <div
       style="width: 40%; height: 100%; display: flex; align-items: center; justify-content: center"
