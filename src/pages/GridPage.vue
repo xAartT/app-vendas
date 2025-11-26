@@ -30,13 +30,22 @@
 
       <div class="grid-area">
         <div class="grid-container">
-          <q-table
-            :title="resource"
-            :rows="rows"
-            :columns="columns"
-            :filter="filter"
-            row-key="id"
-          />
+          <q-table :title="resource" :rows="rows" :columns="columns" :filter="filter" row-key="id">
+            <template v-slot:body-cell="props">
+              <q-td :props="props">
+                <div v-if="typeof props.value === 'object' && props.value !== null">
+                  <q-icon name="visibility" color="primary">
+                    <q-tooltip>
+                      <pre>{{ JSON.stringify(props.value, null, 2) }}</pre>
+                    </q-tooltip>
+                  </q-icon>
+                </div>
+                <div v-else>
+                  {{ props.value }}
+                </div>
+              </q-td>
+            </template>
+          </q-table>
         </div>
       </div>
     </main>

@@ -29,11 +29,11 @@
             use-input
             hide-selected
             fill-input
-            input-debounce="500"
-            @filter="buscarClientes"
+            input-debounce="400"
+            @filter="filterClientes"
             :options="clientesOpcoes"
-            @update:model-value="selecionarCliente"
             class="q-mb-md"
+            clearable
           />
 
           <q-input v-model="detalhes.cfop" label="CFOP" filled class="q-mb-md" />
@@ -64,32 +64,37 @@
             <div class="col-6">
               <q-select
                 filled
-                v-model="itemAtual.descricao"
+                v-model="itemSelecionado"
                 label="Item"
                 use-input
                 hide-selected
                 fill-input
-                input-debounce="500"
-                @filter="buscarItens"
+                input-debounce="400"
+                @filter="filterItens"
                 :options="itemOpcoes"
-                @update:model-value="selecionarItem"
+                class="q-mb-sm"
+                clearable
               />
             </div>
 
             <div class="col-2">
-              <q-input filled label="Valor" v-model="itemAtual.valor" type="number" />
+              <q-input filled label="Valor" v-model.number="itemAtual.valor" type="number" />
             </div>
 
             <div class="col-2">
-              <q-input filled label="Qtd" v-model="itemAtual.quantidade" type="number" />
+              <q-input filled label="Qtd" v-model.number="itemAtual.quantidade" type="number" />
             </div>
 
             <div class="col-2">
-              <q-input filled label="Desc" v-model="itemAtual.desconto" type="number" />
+              <q-input filled label="Desc" v-model.number="itemAtual.desconto" type="number" />
             </div>
           </div>
 
-          <q-btn color="primary" label="Adicionar Item" class="q-mt-md" @click="adicionarItem" />
+          <div class="row q-mt-md">
+            <div class="col-12 flex justify-end">
+              <q-btn color="primary" label="Adicionar Item" @click="adicionarItem" />
+            </div>
+          </div>
 
           <q-table
             title="Itens da venda"
@@ -116,7 +121,12 @@
             </div>
 
             <div class="col-4">
-              <q-input filled label="Parcelas" type="number" v-model="pagamentoAtual.parcelas" />
+              <q-input
+                filled
+                label="Parcelas"
+                type="number"
+                v-model.number="pagamentoAtual.parcelas"
+              />
             </div>
 
             <div class="col-4">
@@ -128,23 +138,27 @@
               />
             </div>
 
-            <div class="col-12">
-              <q-input filled label="Acréscimo" v-model="pagamentoAtual.acrescimo" type="number" />
+            <div class="col-12 q-mt-sm">
+              <q-input
+                filled
+                label="Acréscimo"
+                v-model.number="pagamentoAtual.acrescimo"
+                type="number"
+              />
             </div>
           </div>
 
-          <q-btn
-            color="primary"
-            label="Adicionar Pagamento"
-            class="q-mt-md"
-            @click="adicionarPagamento"
-          />
+          <div class="row q-mt-md">
+            <div class="col-12 flex justify-end">
+              <q-btn color="primary" label="Adicionar Pagamento" @click="adicionarPagamento" />
+            </div>
+          </div>
 
           <q-table
             title="Pagamentos"
             :rows="listaPagamentos"
             :columns="colunasPagamentos"
-            row-key="tipo"
+            row-key="id"
             flat
             bordered
             class="q-mt-lg"
@@ -155,7 +169,7 @@
 
     <q-card-actions align="right">
       <q-btn flat label="Fechar" v-close-popup />
-      <q-btn flat label="Salvar Venda" color="primary" />
+      <q-btn flat label="Salvar Venda" color="primary" @click="salvarVenda" />
     </q-card-actions>
   </q-card>
 </template>
@@ -172,6 +186,7 @@ export default {
 
       detalhes: {
         cliente: '',
+        clienteObj: null,
         cfop: '',
         data: '',
         status: '',
@@ -181,10 +196,11 @@ export default {
       clientesOpcoes: [],
       itemOpcoes: [],
 
+      itemSelecionado: '',
       itemAtual: {
         id: '',
         descricao: '',
-        valor: '',
+        valor: 0,
         quantidade: 1,
         desconto: 0,
       },
@@ -199,7 +215,7 @@ export default {
       listaPagamentos: [],
 
       colunasItens: [
-        { name: 'id', label: 'ID', field: 'id', align: 'left' },
+        { name: 'id', label: 'ID', field: 'id' },
         { name: 'descricao', label: 'Descrição', field: 'descricao' },
         { name: 'valor', label: 'Valor', field: 'valor' },
         { name: 'quantidade', label: 'Qtd', field: 'quantidade' },
@@ -215,54 +231,165 @@ export default {
     }
   },
 
+  watch: {
+    'detalhes.cliente': async function (novo) {
+      if (!novo) {
+        this.detalhes.clienteObj = null
+        return
+      }
+
+      try {
+        const { data } = await axios.get(
+          `http://localhost:3000/clientes?nome=${encodeURIComponent(novo)}`,
+        )
+        this.detalhes.clienteObj = data.length ? data[0] : null
+      } catch (err) {
+        console.error('Erro ao buscar cliente por nome:', err)
+        this.detalhes.clienteObj = null
+      }
+    },
+
+    itemSelecionado: async function (novo) {
+      if (!novo) {
+        this.itemAtual = { id: '', descricao: '', valor: 0, quantidade: 1, desconto: 0 }
+        return
+      }
+
+      try {
+        const { data } = await axios.get(
+          `http://localhost:3000/itens?descricao=${encodeURIComponent(novo)}&estoque>0`,
+        )
+        const item = data.length ? data[0] : null
+
+        if (item) {
+          this.itemAtual.id = item.id
+          this.itemAtual.descricao = item.descricao
+          this.itemAtual.valor = Number(item.vVenda || 0)
+        } else {
+          this.itemAtual = { id: '', descricao: novo, valor: 0, quantidade: 1, desconto: 0 }
+        }
+      } catch (err) {
+        console.error('Erro ao buscar item por descricao:', err)
+        this.itemAtual = { id: '', descricao: novo, valor: 0, quantidade: 1, desconto: 0 }
+      }
+    },
+  },
+
   methods: {
-    async buscarClientes(termo) {
-      if (!termo || termo.length < 2) return
+    async filterClientes(val, update) {
+      if (!val || val.length < 2) {
+        update(() => {
+          this.clientesOpcoes = []
+        })
+        return
+      }
 
-      const { data } = await axios.get(`http://localhost:3000/clientes?nome_like=${termo}`)
+      try {
+        const { data } = await axios.get(`http://localhost:3000/clientes`)
 
-      this.clientesOpcoes = data.map((c) => ({
-        label: c.nome,
-        value: c.id,
-        raw: c,
-      }))
+        const nomes = data
+          .filter((c) => c.nome && c.nome.toLowerCase().includes(val.toLowerCase()))
+          .map((c) => c.nome)
+
+        update(() => {
+          this.clientesOpcoes = nomes
+        })
+      } catch (err) {
+        console.error('Erro buscando clientes:', err)
+        update(() => {
+          this.clientesOpcoes = []
+        })
+      }
     },
 
-    selecionarCliente(opcao) {
-      this.detalhes.cliente = opcao.label
-    },
+    async filterItens(val, update) {
+      if (!val || val.length < 2) {
+        update(() => {
+          this.itemOpcoes = []
+        })
+        return
+      }
 
-    async buscarItens(termo) {
-      if (!termo || termo.length < 2) return
+      try {
+        const { data } = await axios.get(`http://localhost:3000/itens`)
 
-      const { data } = await axios.get(`http://localhost:3000/itens?descricao_like=${termo}`)
+        const descricoes = data
+          .filter(
+            (item) => item.estoque > 0 && item.descricao.toLowerCase().includes(val.toLowerCase()),
+          )
+          .map((item) => item.descricao)
 
-      this.itemOpcoes = data.map((i) => ({
-        label: `${i.descricao} (R$ ${i.vVenda})`,
-        value: i.id,
-        raw: i,
-      }))
-    },
-
-    selecionarItem(opcao) {
-      const item = opcao.raw
-      this.itemAtual.id = item.id
-      this.itemAtual.descricao = item.descricao
-      this.itemAtual.valor = item.vVenda
+        console.log(descricoes)
+        update(() => {
+          this.itemOpcoes = descricoes
+        })
+      } catch (err) {
+        console.error('Erro buscando itens:', err)
+        update(() => {
+          this.itemOpcoes = []
+        })
+      }
     },
 
     adicionarItem() {
-      if (!this.itemAtual.id) return
-      this.listaItens.push({ ...this.itemAtual })
-      this.itemAtual = { id: '', descricao: '', valor: '', quantidade: 1, desconto: 0 }
+      if (!this.itemAtual.descricao) {
+        return
+      }
+
+      const novo = {
+        id: this.itemAtual.id ? String(this.itemAtual.id) : '',
+        descricao: this.itemAtual.descricao,
+        valor: Number(this.itemAtual.valor) || 0,
+        quantidade: Number(this.itemAtual.quantidade) || 1,
+        desconto: Number(this.itemAtual.desconto) || 0,
+      }
+
+      this.listaItens.push(novo)
+
+      this.itemSelecionado = ''
+      this.itemAtual = { id: '', descricao: '', valor: 0, quantidade: 1, desconto: 0 }
     },
 
     adicionarPagamento() {
-      this.listaPagamentos.push({ ...this.pagamentoAtual })
+      const novo = {
+        tipo: this.pagamentoAtual.tipo,
+        parcelas: Number(this.pagamentoAtual.parcelas) || 1,
+        modo: this.pagamentoAtual.modo,
+        acrescimo: Number(this.pagamentoAtual.acrescimo) || 0,
+      }
+
+      this.listaPagamentos.push(novo)
       this.pagamentoAtual = { tipo: '', parcelas: 1, modo: '', acrescimo: 0 }
+    },
+
+    async salvarVenda() {
+      const payload = {
+        clienteNome: this.detalhes.cliente || null,
+        clienteId: this.detalhes.clienteObj ? this.detalhes.clienteObj.id : null,
+        cfop: this.detalhes.cfop,
+        data: this.detalhes.data,
+        status: this.detalhes.status,
+        observacao: this.detalhes.observacao,
+        itens: this.listaItens,
+        pagamentos: this.listaPagamentos,
+      }
+
+      try {
+        await axios.post(`http://localhost:3000/vendas`, payload)
+
+        this.listaItens.forEach((item) => {
+          axios.get(`http://localhost:3000/itens/${item.id}`).then((res) => {
+            const estoqueAtual = Number(res.data.estoque || 0)
+            const novoEstoque = estoqueAtual - Number(item.quantidade || 0)
+            axios.patch(`http://localhost:3000/itens/${item.id}`, {
+              estoque: novoEstoque,
+            })
+          })
+        })
+      } catch (err) {
+        console.error('Erro salvando venda:', err)
+      }
     },
   },
 }
 </script>
-
-<style scoped></style>

@@ -22,7 +22,7 @@
       <span @click="openCrud('itens')">ITENS</span>
       <span @click="openCrud('vendas')">VENDAS</span>
       <span @click="openCrud('clientes')">CLIENTES</span>
-      <span @click="openCrud('fornecedores')">FRONECEDORES</span>
+      <span @click="openCrud('fornecedores')">FORNECEDORES</span>
       <span @click="openCrud('categorias')">CATEGORIAS</span>
     </div>
     <div
