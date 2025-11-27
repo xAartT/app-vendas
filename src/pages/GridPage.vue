@@ -52,14 +52,14 @@
   </div>
 
   <q-dialog v-model="dialogNew">
-    <ModalNewItem v-if="this.resource !== 'vendas'" :resource="this.resource" />
-    <ModalNewVenda v-else :resource="this.resource" />
+    <ModalNew v-if="resource !== 'vendas'" :resource="resource" />
+    <ModalNewVenda v-else :resource="resource" />
   </q-dialog>
 </template>
 
 <script>
 import HeaderComponent from 'src/components/HeaderComponent.vue'
-import ModalNewItem from 'src/components/ModalNew.vue'
+import ModalNew from 'src/components/ModalNew.vue'
 import axios from 'axios'
 import ModalNewVenda from 'src/components/ModalNewVenda.vue'
 
@@ -67,7 +67,7 @@ export default {
   name: 'GridPage',
   components: {
     HeaderComponent,
-    ModalNewItem,
+    ModalNew,
     ModalNewVenda,
   },
   data() {
